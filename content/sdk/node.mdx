@@ -1,0 +1,52 @@
+---
+title: "@0gzk/sdk/node"
+description: loadConfig, fetchBundle, uploadBundle, and readBundleFromDir for 0G Storage.
+---
+
+# Node: `@0gzk/sdk/node`
+
+Everything here talks to **0G Storage** through **`@0gfoundation/0g-ts-sdk`**. It is **Node-only**.
+
+## Configuration
+
+**`loadConfig`** merges environment defaults (**`OG_NETWORK`**, **`OG_RPC_URL`**, **`OG_INDEXER_URL`**, **`OG_PRIVATE_KEY`**) with optional overrides. **`fetchBundle`** only needs an **`indexerUrl`**; **`uploadBundle`** also needs **`rpcUrl`** and **`privateKey`**.
+
+```typescript
+import { fetchBundle, loadConfig } from "@0gzk/sdk/node";
+
+const config = loadConfig();
+const rootHash = "0x…"; // from publish or the registry
+
+const bundle = await fetchBundle(
+  rootHash,
+  { indexerUrl: config.indexerUrl },
+  "/tmp/my-bundle", // optional extraction directory
+);
+// bundle matches BundleFiles from @0gzk/sdk
+```
+
+- **First argument:** **`rootHash`** from **`0gzk publish`** or **`VersionRecord.rootHash`**.
+- **Second argument:** any object with an **`indexerUrl`** (the helper accepts **`Pick<StorageConfig, "indexerUrl">`**).
+- **Third argument (optional):** extraction directory. When omitted, the SDK unpacks to an OS temp directory.
+
+## Read a bundle you built locally
+
+```typescript
+import { readBundleFromDir } from "@0gzk/sdk/node";
+
+const bundle = await readBundleFromDir("/path/to/circuit_bundle");
+```
+
+## Upload (advanced)
+
+`uploadBundle` is what the CLI calls under the hood when publishing. Prefer **`0gzk publish`** unless you are automating inside your own service.
+
+## Requirements
+
+Install peers alongside the SDK:
+
+```bash
+npm install @0gzk/sdk snarkjs @0gfoundation/0g-ts-sdk
+```
+
+See [Getting started](/getting-started) for `.env` keys.

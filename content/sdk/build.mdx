@@ -1,0 +1,28 @@
+---
+title: "@0gzk/sdk/build"
+description: buildCircuitBundle, JavaScript-first trusted setup and bundle assembly after circom compilation.
+---
+
+# Build: `@0gzk/sdk/build`
+
+`@0gzk/sdk/build` mirrors the full pipeline (download ptau, Groth16 setup, contribute, export verification key and Solidity verifier, write `circuit_bundle/`) **in pure JavaScript**.
+
+## When to use it
+
+- You already compile **`.circom` → `.r1cs` + `.wasm`** with the **`circom` CLI** (there are no JS bindings for circom itself).
+- You want automation without shelling out to **`npx snarkjs`** for every step after compilation.
+
+## Shape of the API
+
+The headline export is **`buildCircuitBundle`**. It emits structured **`BuildProgress`** events so UIs or logs can stream progress. Smaller helpers (`fetchPowersOfTau`, `setupGroth16`, `assembleBundle`, `hashVkey`, `canonicalJSON`) are available if you assemble your own pipeline.
+
+**Integrity:** ptau files are checked against an embedded **BLAKE2b** table; a mismatch throws **`PtauIntegrityError`**.
+
+## See a full script
+
+The **[Example 05: Publish your circuit](/examples/05-publish-your-own)** includes **`build.mjs`**, a short end-to-end reference:
+
+- [Example 05](/examples/05-publish-your-own)
+- Upstream file: [`examples/05-publish-your-own/build.mjs`](https://github.com/0gzk/core/blob/main/examples/05-publish-your-own/build.mjs)
+
+For a prose comparison between **`build.sh`** and **`build.mjs`**, read [**USAGE.md §7**](https://github.com/0gzk/core/blob/main/packages/sdk/USAGE.md).

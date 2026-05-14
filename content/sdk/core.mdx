@@ -1,0 +1,50 @@
+---
+title: "@0gzk/sdk (core)"
+description: generateProof, verifyLocal, and validateInputs in Node or the browser.
+---
+
+# Core: `@0gzk/sdk`
+
+Use this import anywhere you already have **wasm bytes**, **zkey bytes**, parsed **verification_key.json**, and **metadata.json**.
+
+## Minimal Node example
+
+**What this does:** Loads artifacts, checks inputs against the circuit schema, produces a proof, then verifies it locally.
+
+```typescript
+import { generateProof, verifyLocal, type BundleFiles } from "@0gzk/sdk";
+
+// You normally load these with fs.readFile + JSON.parse, or fetch + arrayBuffer.
+const bundle: BundleFiles = {
+  wasm,     // Uint8Array
+  zkey,     // Uint8Array
+  vkey,     // parsed verification_key.json
+  metadata, // parsed metadata.json
+};
+
+const inputs = { birthYear: 1990, currentYear: 2026, minAge: 18 };
+
+const { proof, publicSignals } = await generateProof(bundle, inputs);
+const ok = await verifyLocal(bundle, { proof, publicSignals });
+console.log({ ok, publicSignals });
+```
+
+- **`BundleFiles`** ties the four artifacts together so validation and proving always see a consistent circuit.
+- **`generateProof`** wraps **`snarkjs.groth16.fullProve`** with metadata-aware input checks.
+- **`verifyLocal`** reuses the verification key, ideal for tests and demos before you touch chain.
+
+## Validate only
+
+If you want to fail fast in a UI before kicking off WASM:
+
+```typescript
+import { validateInputs } from "@0gzk/sdk";
+
+validateInputs(inputs, bundle.metadata);
+```
+
+## Browser note
+
+Ship **only** this import to the client when possible. Fetch wasm/zkey/json over HTTPS (or receive them from **your** backend), construct `BundleFiles`, then call `generateProof` / `verifyLocal`.
+
+If you need help with bundler errors (`fs` resolution from **snarkjs**), see [Troubleshooting](/troubleshooting) and the upstream [**USAGE.md**](https://github.com/0gzk/core/blob/main/packages/sdk/USAGE.md).

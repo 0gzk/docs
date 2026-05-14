@@ -1,0 +1,37 @@
+---
+title: "Example 02: Prove in browser"
+description: Vite + vanilla TypeScript (gunzip, untar, snarkjs WASM, dev proxy for CORS).
+---
+
+# Example 02: Prove in browser
+
+**Audience:** Frontend teams proving **client-side** so witnesses never leave the device.
+
+**Repository path:** [`examples/02-prove-in-browser`](https://github.com/0gzk/core/tree/main/examples/02-prove-in-browser)
+
+## What you will learn
+
+- Serving bundle bytes to the browser (static hosting or small API).
+- Decompressing **gzip** + **tar** in-tab before passing **`Uint8Array`**s to **`generateProof`**.
+- Working around **CORS** limits on storage indexers via a **dev proxy**.
+
+## Run it
+
+```bash
+cd examples/02-prove-in-browser
+pnpm install --frozen-lockfile --ignore-workspace
+pnpm dev
+```
+
+Open the printed localhost URL, then follow the README UI instructions.
+
+## What to read in the repo
+
+- **`vite.config.ts`**: proxy rules for the indexer / RPC.
+- **`src/`** modules that fetch + unpack + call **`@0gzk/sdk`** (only the isomorphic entry).
+
+## Why a proxy matters
+
+Browsers enforce **CORS**. Many storage indexers are meant for server access. Forward requests through **`pnpm dev`** during development and through **your API** in production.
+
+See also [Troubleshooting](/troubleshooting).

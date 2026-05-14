@@ -1,0 +1,38 @@
+---
+title: "Example 03: Verify on-chain"
+description: Foundry project (hermetic forge test with a mock verifier and live submission recipe).
+---
+
+# Example 03: Verify on-chain
+
+**Audience:** Solidity engineers bridging **`snarkjs` JSON proofs** to **`IGroth16Verifier.verifyProof`**.
+
+**Repository path:** [`examples/03-verify-on-chain`](https://github.com/0gzk/core/tree/main/examples/03-verify-on-chain)
+
+## What you will learn
+
+- **`forge test`** against a **`MockGroth16Verifier`** (fast, offline, no network).
+- **`script/SubmitProof.s.sol`** for **broadcasting** a real proof to a deployed **`AgeGate`** + verifier pair.
+- **`scripts/build-calldata.mjs`** converting snarkjs **`proof.json`** + **`public.json`** into Solidity-friendly **calldata arrays**.
+
+## Run the hermetic tests
+
+```bash
+cd examples/03-verify-on-chain
+forge install foundry-rs/forge-std --no-commit
+pnpm install --frozen-lockfile --ignore-workspace
+pnpm smoke
+```
+
+**`pnpm smoke`** runs **`forge test -vv`**. Four tests cover the success path, verifier rejection, the not-adult check, and event emission.
+
+## What to read in the repo
+
+1. **`src/AgeGate.sol`**: a tiny consumer that calls **`verifier.verifyProof`** then enforces the **`isAdult`** public signal.
+2. **`src/interfaces/IGroth16Verifier.sol`**: snarkjs-style interface, specialized to three public signals for **`age_verification`**.
+3. **`test/AgeGate.t.sol`** and **`test/MockGroth16Verifier.sol`**: how the consumer is tested without a real verifier deployed.
+4. **`scripts/build-calldata.mjs`**: the bridge from **`proof.json`** + **`public.json`** to the **`uint256[2]`**, **`uint256[2][2]`**, **`uint256[2]`**, **`uint256[]`** tuples **`verifyProof`** expects.
+
+## Safety note
+
+Never paste **live private keys** into examples. Use **Foundry keystores** or environment injection you control.

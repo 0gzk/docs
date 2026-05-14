@@ -1,0 +1,57 @@
+---
+title: "Example 05: Publish your circuit"
+description: private_multiply.circom, build scripts, walkthrough to 0gzk publish --register.
+---
+
+# Example 05: Publish your circuit
+
+**Audience:** Circuit authors going from **cold start** to **`0gzk publish --register`**.
+
+**Repository path:** [`examples/05-publish-your-own`](https://github.com/0gzk/core/tree/main/examples/05-publish-your-own)
+
+## What you will learn
+
+- Authoring a minimal **`private_multiply.circom`** with meaningful privacy (inputs stay secret; output is public).
+- Running **`build.sh`** (shell + snarkjs) **or** **`build.mjs`** (**`@0gzk/sdk/build`**) to emit **`circuit_bundle/`**.
+- Packing, uploading, and registering with **CLI** flags you already saw on the [CLI](/cli) page.
+
+## Prerequisites
+
+- **`circom` 2.x** (no JS bindings exist; install via cargo or a prebuilt binary).
+- **Node.js 20+** for **snarkjs** and **`@0gzk/cli`**.
+- **`bash`** + **`curl`** for **`build.sh`** and the Powers of Tau download (standard on macOS, Linux, WSL, Git Bash).
+- A **Galileo-funded private key** (faucet at [`faucet.0g.ai`](https://faucet.0g.ai)) to pay for the 0G Storage upload and the registry transactions.
+
+Full prerequisite details live in the [example README](https://github.com/0gzk/core/tree/main/examples/05-publish-your-own).
+
+## Fastest path
+
+```bash
+cd examples/05-publish-your-own
+cp .env.example .env       # fill in OG_PRIVATE_KEY
+pnpm install --ignore-workspace
+pnpm build:sdk             # = node build.mjs
+```
+
+## Two build styles
+
+| Path | When |
+| --- | --- |
+| **`build.sh`** | You prefer shell + `npx snarkjs` steps copied from circom workflows. |
+| **`build.mjs`** | You want a **Node-only** driver around **`buildCircuitBundle`**. |
+
+Both should land in the same **`circuit_bundle/`** layout so **`0gzk publish`** stays identical.
+
+## End-to-end publish
+
+After the bundle exists:
+
+```bash
+0gzk publish ./circuit_bundle --register --wait 30m
+```
+
+If finalization exceeds your patience, you can **`--no-wait`** and finish with **`0gzk registry register`** as documented in [CLI](/cli).
+
+## Deep link
+
+Upstream build helper: [`build.mjs`](https://github.com/0gzk/core/blob/main/examples/05-publish-your-own/build.mjs).

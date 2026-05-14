@@ -1,0 +1,31 @@
+---
+title: "Example 04: Resolve by name"
+description: Tiny registry explorer (print Version rows and explorer URLs).
+---
+
+# Example 04: Resolve by name
+
+**Audience:** Integrators who only need the **metadata** a dapp would read before fetching a bundle.
+
+**Repository path:** [`examples/04-resolve-by-name`](https://github.com/0gzk/core/tree/main/examples/04-resolve-by-name)
+
+## What you will learn
+
+- Calling **`listCircuits`**, **`getLatest`**, or **`getVersion`**.
+- Formatting **`rootHash` / `vkeyHash`** for logging.
+- Linking out to **block explorers** (see the example for the exact URL builders).
+
+## Run it
+
+```bash
+cd examples/04-resolve-by-name
+pnpm install --frozen-lockfile --ignore-workspace
+pnpm smoke
+```
+
+`pnpm smoke` usually prints the registry row for a known circuit so CI can assert connectivity to Galileo.
+
+## Extend it
+
+- Page through **`listCircuits`** with `offset` / `limit`.
+- Hydrate UI tables by pairing on-chain rows with **IPFS** **`metadataURI`** when authors set one.

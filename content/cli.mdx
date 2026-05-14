@@ -1,0 +1,130 @@
+---
+title: CLI
+description: Reference for the 0gzk command-line tool (publish, fetch, prove, registry).
+---
+
+# CLI
+
+The **`0gzk`** program wraps common workflows: packaging and uploading bundles to **0G Storage**, optional **on-chain registration**, downloading bundles by **root hash**, and **local Groth16 proving**.
+
+Install globally:
+
+```bash
+npm install -g @0gzk/cli
+```
+
+The CLI loads **`.env`** from the current working directory (via `dotenv`). Override keys with flags where documented.
+
+## `0gzk publish`
+
+**What it does:** Takes a local `circuit_bundle/` directory, archives it, uploads to 0G Storage, and prints **`rootHash`**. With **`--register`**, it also calls **`CircuitRegistry.publishVersion`** after the upload is far enough along.
+
+**When to use it:** You already built a bundle (wasm, zkey, metadata, vkey) and want it hosted and optionally listed on-chain.
+
+```bash
+0gzk publish ./circuit_bundle
+```
+
+Register in the same flow:
+
+```bash
+0gzk publish ./circuit_bundle --register
+```
+
+**Waiting for finalization:** storage can take minutes. By default the CLI waits up to **5 minutes**. Adjust the budget:
+
+```bash
+0gzk publish ./circuit_bundle --wait 30m
+```
+
+Return as soon as **`rootHash`** is known (upload still in flight on the network):
+
+```bash
+0gzk publish ./circuit_bundle --no-wait --register
+```
+
+**Notable flags**
+
+| Flag | Purpose |
+| --- | --- |
+| `--network testnet` \| `mainnet` | Select Galileo vs mainnet defaults. |
+| `--register` | Call the registry after upload. |
+| `--registry 0x…` | Custom `CircuitRegistry` address. |
+| `--rpc-url`, `--indexer-url` | Override endpoints. |
+| `--key 0x…` | Private key instead of `OG_PRIVATE_KEY`. |
+| `--no-receipt` | Skip writing `.published.json` into the bundle folder. |
+| `--metadata-uri` | Optional URI stored on-chain. |
+| `--verifier-address` | Deployed Groth16 verifier (or `0` to fill later). |
+
+## `0gzk fetch`
+
+**What it does:** Downloads the bundle for a **`rootHash`** and extracts it (default: temporary directory).
+
+**When to use it:** You have a hash from `publish` or the registry and want files on disk.
+
+```bash
+0gzk fetch 0xYOUR_ROOT_HASH /tmp/my-bundle
+```
+
+## `0gzk prove`
+
+**What it does:** Runs **`snarkjs.groth16.fullProve`** using inputs from a JSON file and artifacts from **exactly one** bundle source.
+
+**Bundle source (pick one):**
+
+- **`--bundle ./circuit_bundle`**: local directory.
+- **`--root-hash 0x…`**: fetch from 0G Storage (cached under `~/.0gzk/bundles/<hash>/`, overridable with `OGZK_CACHE_DIR`).
+- **`--name age_verification@0.1.0`**: resolve via **`CircuitRegistry`**, then fetch.
+
+```bash
+0gzk prove --bundle ./circuit_bundle ./input.json
+0gzk prove --root-hash 0xabc... ./input.json
+0gzk prove --name age_verification@0.1.0 ./input.json
+```
+
+Optional: **`--out dir`** to write outputs somewhere explicit; **`--no-verify`** to skip local verification.
+
+Outputs (`proof.json`, `public.json`, roll-up `result.json`) match **snarkjs** conventions.
+
+## `0gzk registry`
+
+Subcommands for the on-chain registry.
+
+### `0gzk registry register`
+
+**When to use it:** Upload succeeded and you have **`rootHash`**, but registration did not finish earlier (for example finalization ran past your `--wait` budget).
+
+```bash
+0gzk registry register 0xYOUR_ROOT_HASH --bundle ./circuit_bundle
+```
+
+The local bundle supplies **`metadata.json`** and **`verification_key.json`** so the CLI can compute **`vkeyHash`** consistently with `publish --register`.
+
+### `0gzk registry list`
+
+Page through registered circuits (offset/limit flags optional).
+
+```bash
+0gzk registry list
+```
+
+### `0gzk registry get`
+
+Show metadata for **`name`** (latest) or **`name@version`**.
+
+```bash
+0gzk registry get age_verification
+0gzk registry get age_verification@0.1.0
+```
+
+### `0gzk registry resolve`
+
+Resolve **`name@version`**, download the bundle, extract to a directory (default under `~/.0gzk/bundles/`).
+
+```bash
+0gzk registry resolve age_verification@0.1.0 ./from-registry
+```
+
+---
+
+**Note:** After proving, **snarkjs** can keep worker threads alive; the CLI **`process.exit`s** after each command so your shell returns immediately.

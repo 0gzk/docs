@@ -1,0 +1,34 @@
+---
+title: Troubleshooting
+description: Common pitfalls when bundling snarkjs, calling 0G APIs from the browser, or running the CLI.
+---
+
+# Troubleshooting
+
+## Next.js / webpack: `Module not found: fs`
+
+**snarkjs** pulls Node builtins. Keep **server-only** imports inside **`import "server-only"`** routes or `next.config` **server externals**, and never import **`@0gzk/sdk/node`** from a Client Component.
+
+If you must bundle snarkjs for the client, add the webpack fallback recommended in [**USAGE.md**](https://github.com/0gzk/core/blob/main/packages/sdk/USAGE.md).
+
+## Browser + 0G indexer CORS
+
+Direct browser fetches against storage indexers may hit **missing CORS** headers. The **[Example 02: Prove in browser](/examples/02-prove-in-browser)** project uses a **dev proxy** so your Vite or Next dev server forwards traffic. In production, proxy fetches through **your** backend.
+
+## CLI exits the process after proving
+
+**snarkjs** can leave worker threads alive. The CLI intentionally calls **`process.exit`** when the command finishes so your terminal is not stuck. This is expected.
+
+## `examples/` folder looks empty
+
+The core repo mounts **`examples/`** as its own Git submodule. Run:
+
+```bash
+git submodule update --init --recursive
+```
+
+Then follow any example README.
+
+## Registry record vs malicious bundle
+
+Always **verify `vkeyHash`** against **`verification_key.json`** after download. The registry points to content; it does not attest witness correctness for you.

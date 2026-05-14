@@ -1,0 +1,56 @@
+---
+title: "@0gzk/sdk/onchain"
+description: CircuitRegistry client helpers with ethers (resolve name@version to bundles).
+---
+
+# On-chain: `@0gzk/sdk/onchain`
+
+These helpers work in **Node or the browser** as long as you can construct an **ethers v6** `ContractRunner` (for example `JsonRpcProvider`).
+
+## Connect to the registry
+
+```typescript
+import { JsonRpcProvider } from "ethers";
+import { getRegistryContract } from "@0gzk/sdk/onchain";
+
+const provider = new JsonRpcProvider("https://evmrpc-testnet.0g.ai");
+const registry = getRegistryContract(provider, undefined, 16602); // Galileo chain id example
+```
+
+- Pass an explicit **registry address** if you deployed your own, or rely on the **embedded address map** (`REGISTRY_ADDRESSES` / `getRegistryAddress`).
+- **`chainId`** defaults to **16661** (0G mainnet); use **16602** for Galileo when you rely on baked-in addresses.
+
+## Resolve then fetch (Node composition)
+
+**What this does:** Looks up **`age_verification@0.1.0`**, downloads the matching bundle from 0G Storage, and hands you both the **`record`** (on-chain view) and **`bundle`** (artifacts).
+
+```typescript
+import { JsonRpcProvider } from "ethers";
+import {
+  getRegistryContract,
+  resolveBundle,
+  parseNameSpec,
+} from "@0gzk/sdk/onchain";
+import { fetchBundle, loadConfig } from "@0gzk/sdk/node";
+
+const registry = getRegistryContract(new JsonRpcProvider("https://evmrpc.0g.ai"));
+
+const { record, bundle } = await resolveBundle(
+  registry,
+  parseNameSpec("age_verification@0.1.0"),
+  (root) => fetchBundle(root, loadConfig({}), `/tmp/0gzk/${root}`),
+);
+
+console.log(record.rootHash, Object.keys(bundle.metadata));
+```
+
+- **`parseNameSpec`** splits **`name@version`** strings used by the CLI.
+- **`resolveBundle`** is browser-friendly: in the tab you swap **`fetchBundle`** for a call through **your** backend proxy (the indexer may not expose CORS).
+
+## List and inspect
+
+- **`listCircuits`**: paginated index of names.
+- **`getVersion` / `getLatest`**: read `VersionRecord` structs (`rootHash`, `vkeyHash`, `verifier`, and related fields).
+- **`listVersions`**: all semver strings for a circuit.
+
+Always **re-hash `verification_key.json`** after download and compare with **`vkeyHash`** before trusting a bundle in production.

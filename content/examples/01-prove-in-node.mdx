@@ -1,0 +1,38 @@
+---
+title: "Example 01: Prove in Node"
+description: Short Node script (registry resolve, 0G Storage fetch, prove, verify).
+---
+
+# Example 01: Prove in Node
+
+**Audience:** Backend engineers who want a **single command** proof-of-concept.
+
+**Repository path:** [`examples/01-prove-in-node`](https://github.com/0gzk/core/tree/main/examples/01-prove-in-node)
+
+## What you will learn
+
+- How to **`parseNameSpec`** + **`resolveBundle`** pull an on-chain record with **`@0gzk/sdk/onchain`**.
+- How **`fetchBundle`** from **`@0gzk/sdk/node`** downloads bytes from **0G Storage** with just an **`indexerUrl`**.
+- How **`generateProof`** + **`verifyLocal`** finish the loop without a browser.
+
+## Run it
+
+```bash
+git clone --recurse-submodules https://github.com/0gzk/core.git
+cd core/examples/01-prove-in-node
+pnpm install --frozen-lockfile --ignore-workspace
+pnpm smoke
+```
+
+**`pnpm smoke`** runs **`node prove.mjs age_verification 1990`**, which resolves **`age_verification`** (latest) on Galileo, downloads the bundle, proves **`currentYear - birthYear >= minAge`**, and verifies locally. No private key required: the script only reads on-chain data.
+
+## What to read in the repo
+
+1. **`prove.mjs`**: the full 50-line script (provider, registry, resolve, fetch, prove, verify).
+2. **`package.json`**: dependency pins for **`@0gzk/sdk`** subpaths and **`ethers`**.
+3. The environment table at the bottom of the README explains **`OG_RPC_URL`**, **`OG_INDEXER_URL`**, and the optional **`OG_REGISTRY_ADDRESS`** override.
+
+## Exercises
+
+- Change the spec argument (for example **`poseidon_preimage`** or **`merkle_membership@0.1.0`**) to prove against another reference circuit, and update the **`inputs`** object accordingly.
+- Pass an explicit **`outputDir`** to **`fetchBundle`** (third argument) and rerun to watch the bundle reuse the directory you point at.
