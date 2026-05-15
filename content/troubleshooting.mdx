@@ -29,6 +29,35 @@ git submodule update --init --recursive
 
 Then follow any example README.
 
+## `UploadTimeoutError` after `0gzk publish` or `uploadBundle`
+
+0G Storage finalization runs asynchronously and can outlast the default 5-minute budget. When it does, the SDK throws **`UploadTimeoutError`** and the CLI exits with code **`2`** (even after a successful **`--register`**). The error usually carries a **`rootHash`**, meaning the data is already submitted on chain; you just stopped waiting.
+
+Recovery is one command, using the **`rootHash`** the CLI printed:
+
+```bash
+0gzk registry register 0x<rootHash> --bundle ./circuit_bundle
+```
+
+This recomputes **`(name, version, vkeyHash)`** from the local bundle and calls **`CircuitRegistry.publishVersion`** without re-uploading. From a Node script, do the same thing programmatically:
+
+```typescript
+import { UploadTimeoutError } from "@0gzk/sdk/node";
+
+try {
+  await uploadBundle(dir, config);
+} catch (err) {
+  if (err instanceof UploadTimeoutError && err.rootHash) {
+    console.warn("upload still finalizing; rootHash:", err.rootHash);
+    // Register later, retry the upload, or just exit and let the user recover.
+  } else {
+    throw err;
+  }
+}
+```
+
+If you want to wait indefinitely instead, pass **`--wait forever`** (CLI) or **`{ timeoutMs: Infinity }`** (SDK).
+
 ## Registry record vs malicious bundle
 
 Always **verify `vkeyHash`** against **`verification_key.json`** after download. The registry points to content; it does not attest witness correctness for you.

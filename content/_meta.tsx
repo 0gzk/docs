@@ -13,6 +13,7 @@ const meta: MetaRecord = {
     title: "Examples",
     type: "doc",
   },
+  reference: "Reference",
   troubleshooting: "Troubleshooting",
 };
 

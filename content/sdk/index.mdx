@@ -1,40 +1,71 @@
 ---
 title: SDK overview
-description: The four import surfaces of @0gzk/sdk and when to use each one.
+description: "The four subpaths of @0gzk/sdk, what each one is for, and the peer dependencies they need."
 ---
 
 # SDK overview
 
-The package **`@0gzk/sdk`** is published as several **subpath exports**. Pick the smallest surface you need:
+**`@0gzk/sdk`** is published as **four primary subpath exports** plus three convenience re-exports. Pick the **smallest** surface that fits the runtime you target; that keeps browser bundles tight and your peer-dep footprint honest.
 
-| Import | Runs in | Purpose |
+## Subpath map
+
+| Import | Runs in | What you get |
 | --- | --- | --- |
-| `@0gzk/sdk` | Node **and** browser | `generateProof`, `verifyLocal`, `validateInputs`, types. |
-| `@0gzk/sdk/node` | Node only | `fetchBundle`, `uploadBundle`, `loadConfig`, `readBundleFromDir` (0G Storage). |
-| `@0gzk/sdk/onchain` | Node **and** browser | Registry helpers with **ethers** `Contract` + `resolveBundle`, ABIs. |
-| `@0gzk/sdk/build` | Node only | `buildCircuitBundle` and primitives (Powers of Tau, setup, bundle layout). |
+| **`@0gzk/sdk`** | Node **and** browser | **`generateProof`**, **`verifyLocal`**, **`validateInputs`**, **`InputValidationError`**, **`BN128_FIELD_MODULUS`**, and all the shared types (**`BundleFiles`**, **`CircuitMetadata`**, **`InputSpec`**, **`ProofResult`**, ...). |
+| **`@0gzk/sdk/node`** | Node only | **`loadConfig`**, **`requireSigningConfig`**, **`NETWORKS`**, **`readBundleFromDir`**, **`fetchBundle`**, **`uploadBundle`**, **`UploadTimeoutError`**. |
+| **`@0gzk/sdk/onchain`** | Node **and** browser | **`getRegistryContract`**, **`REGISTRY_ADDRESSES`**, **`getRegistryAddress`**, **`getVersion`**, **`getLatest`**, **`listCircuits`**, **`listVersions`**, **`resolveBundle`**, **`parseNameSpec`**, **`CIRCUIT_REGISTRY_ABI`**. |
+| **`@0gzk/sdk/build`** | Node only | **`buildCircuitBundle`** plus every primitive (**`fetchPowersOfTau`**, **`setupGroth16`**, **`assembleBundle`**, **`hashVkey`**, **`canonicalJSON`**, **`blake2b512File`**, **`PTAU_BLAKE2B`**, **`PtauIntegrityError`**, ...). |
 
-**Peer dependencies**
+### Secondary entries
 
-- **`snarkjs`**: required for proving.
-- **`@0gfoundation/0g-ts-sdk`**: needed for `@0gzk/sdk/node`.
-- **`ethers`**: needed for `@0gzk/sdk/onchain`.
+These exist for ultra-narrow imports (mostly relevant to tree-shaking and tooling that resolves single-file modules):
 
-The isomorphic core never touches `fs`, `process.env`, or sockets; keep browser bundles tight by importing only from `@0gzk/sdk`.
+| Import | Equivalent to |
+| --- | --- |
+| **`@0gzk/sdk/prover`** | **`generateProof`** + **`verifyLocal`** + **`ProofResult`**. |
+| **`@0gzk/sdk/inputs`** | **`validateInputs`** + **`InputValidationError`** + **`BN128_FIELD_MODULUS`** + **`ValidatedScalar`** / **`ValidatedValue`** / **`ValidatedInputs`**. |
+| **`@0gzk/sdk/types`** | The pure types: **`BundleFiles`**, **`CircuitMetadata`**, **`InputSpec`**, **`OutputSpec`**, **`InputVisibility`**. |
+
+The root **`@0gzk/sdk`** already re-exports everything in this table; reach for the subpaths only when bundle size or dependency hygiene actually matters.
+
+## Peer dependencies
+
+| Package | Required by | Notes |
+| --- | --- | --- |
+| **`snarkjs`** | **`@0gzk/sdk`**, **`@0gzk/sdk/build`** | Required peer. **`generateProof`**, **`verifyLocal`**, and **`setupGroth16`** all call into it. Pin to **`^0.7.5`**. |
+| **`@0gfoundation/0g-ts-sdk`** | **`@0gzk/sdk/node`** | Marked optional in **`package.json`** but **required** for **`fetchBundle`** / **`uploadBundle`** (which import **`Indexer`** and **`ZgFile`**). Pin to **`^1.2.4`**. |
+| **`ethers`** | **`@0gzk/sdk/onchain`**, **`@0gzk/sdk/build`** (via **`hashVkey`**) | Marked optional but required for the registry helpers and **`vkeyHash`** computation. Pin to **`^6.13.0`**. |
+
+The root entry has **no** **`@0gfoundation/0g-ts-sdk`** or **`ethers`** dependency, so a browser bundle that only proves can ship those bytes alone.
 
 ## Mental model
 
-1. **Obtain a bundle**: from disk, 0G Storage (`fetchBundle`), or resolve name to hash via the registry, then fetch.
-2. **Validate inputs**: `validateInputs` uses `metadata.json` so you fail fast before WASM work.
-3. **Prove**: `generateProof(bundle, inputs)` returns `{ proof, publicSignals }`.
-4. **Verify locally**: `verifyLocal(bundle, { proof, publicSignals })`.
-5. **Optional chain**: deploy the generated verifier and call `verifyProof` (see [Examples](/examples/03-verify-on-chain)).
+```mermaid
+flowchart LR
+  Bundle["circuit_bundle/"] -->|readBundleFromDir| BF["BundleFiles"]
+  Storage["0G Storage"] -->|fetchBundle| BF
+  Registry["CircuitRegistry"] -->|resolveBundle| BF
+  BF -->|generateProof| Proof["ProofResult"]
+  Proof -->|verifyLocal| Bool["true / false"]
+  Proof -.->|on-chain calldata| Verifier["Groth16 verifier"]
+```
+
+Every flow ends in **`BundleFiles`** before the prover runs. **`@0gzk/sdk/onchain`** turns a **`name@version`** into a record; **`@0gzk/sdk/node`** turns a **`rootHash`** into bytes; **`@0gzk/sdk/build`** turns a **`.circom`** file into a bundle in the first place. The proving and verification calls themselves live in **`@0gzk/sdk`** and never touch the network.
+
+## ESM only
+
+The package is **`"type": "module"`**. From CommonJS code you need a dynamic import:
+
+```javascript
+const { generateProof } = await import("@0gzk/sdk");
+```
+
+Node 20+ and the latest Vite / Next.js / esbuild handle the ESM exports natively.
 
 ## Pages in this section
 
-- [Core (`@0gzk/sdk`)](/sdk/core)
-- [Node (`@0gzk/sdk/node`)](/sdk/node)
-- [On-chain (`@0gzk/sdk/onchain`)](/sdk/onchain)
-- [Build (`@0gzk/sdk/build`)](/sdk/build)
-
-Advanced patterns (ESM import maps, Next.js App Router routes, webpack config) live in the [**USAGE.md**](https://github.com/0gzk/core/blob/main/packages/sdk/USAGE.md) guide in the core repo.
+- **[Core (`@0gzk/sdk`)](/sdk/core)**: prove, verify, validate inputs.
+- **[Node (`@0gzk/sdk/node`)](/sdk/node)**: configuration, **`fetchBundle`**, **`uploadBundle`**.
+- **[On-chain (`@0gzk/sdk/onchain`)](/sdk/onchain)**: registry helpers and name resolution.
+- **[Build (`@0gzk/sdk/build`)](/sdk/build)**: Powers of Tau, Groth16 setup, bundle assembly.
+- **[Reference](/reference)**: shared types and error classes (linked from every page above).
